@@ -597,9 +597,17 @@ func (c *combinedDoneChecker) Name() string { return c.name }
 func (c *combinedDoneChecker) Done() <-chan struct{} {
 	c.once.Do(func() {
 		c.done = make(chan struct{})
+		// No children means the aggregate is already done. Close synchronously so
+		// that a non-blocking IsDone check immediately after Done() sees it.
+		if len(c.checkers) == 0 {
+			close(c.done)
+			return
+		}
 		go func() {
 			for _, dc := range c.checkers {
-				<-dc.Done()
+				if dc != nil {
+					<-dc.Done()
+				}
 			}
 			close(c.done)
 		}()

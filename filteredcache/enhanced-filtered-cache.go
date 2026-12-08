@@ -37,6 +37,16 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/apiutil"
 )
 
+// Compile-time checks that the aggregate wrappers keep satisfying the external
+// interfaces when k8s/controller-runtime add methods to them.
+var (
+	_ toolscache.ResourceEventHandlerRegistration = handlerRegistration{}
+	_ toolscache.ResourceEventHandlerRegistration = indexedHandlerRegistration{}
+	_ toolscache.DoneChecker                      = (*combinedDoneChecker)(nil)
+	_ cache.Informer                              = (*enhancedFilteredCacheInformer)(nil)
+	_ cache.Informer                              = (*multiNamespaceInformer)(nil)
+)
+
 // NewEnhancedFilteredCacheBuilder implements a customized cache with a filter for specified resources
 func NewEnhancedFilteredCacheBuilder(gvkLabelsMap map[schema.GroupVersionKind][]Selector) cache.NewCacheFunc {
 	return func(config *rest.Config, opts cache.Options) (cache.Cache, error) {
